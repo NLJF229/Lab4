@@ -43,6 +43,13 @@ mingw32-make -j4
 
 结果为 0 表示全部通过，明细写入 `selftest_report.txt`。
 
+## 在 Qt Creator 中提交并推送
+
+1. 打开 `Lab4.pro`，切换到 **Git** 视图（左侧/底部）。
+2. 在 **提交** 栏勾选改动文件，填写提交说明后点“提交”。
+3. 点 **推送**（Push，快捷键 `Ctrl+Y`），远端选 `origin`，分支 `main`。
+4. 也可在 Qt Creator 内置终端执行 `git push origin main`。
+
 ## 版本更迭
 
 - `1056de3` 初始提交
