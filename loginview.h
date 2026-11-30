@@ -13,7 +13,15 @@ class LoginView : public QWidget
 
 public:
     explicit LoginView(QWidget *parent = nullptr);
-    ~LoginView();
+    ~LoginView() override;
+
+signals:
+    void loginSuccess(const QString &userId, const QString &fullName);
+    void quitRequested();
+
+private slots:
+    void onLogin();
+    void onQuit();
 
 private:
     Ui::LoginView *ui;
