@@ -43,6 +43,8 @@ mingw32-make -j4
 
 结果为 0 表示全部通过，明细写入 `selftest_report.txt`。
 
+`tests/uitest.pro` 是无界面的 UI 联动检查（触发登录槽、验证 `loginSuccess` 信号、主窗口与三页 `QStackedWidget`），运行后生成 `uitest_report.txt`。
+
 ## 在 Qt Creator 中提交并推送
 
 1. 打开 `Lab4.pro`，切换到 **Git** 视图（左侧/底部）。

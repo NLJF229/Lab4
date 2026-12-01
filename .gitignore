@@ -82,4 +82,5 @@ CMakeLists.txt.user*
 .uic/
 /build*/
 /tests/build/
+/tests/ui_build/
 /.qtcreator/
