@@ -83,4 +83,6 @@ CMakeLists.txt.user*
 /build*/
 /tests/build/
 /tests/ui_build/
+/tests/ui_build2/
+/build_video/
 /.qtcreator/

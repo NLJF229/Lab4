@@ -1,56 +1,83 @@
-// 无界面 UI 联动检查：直接触发登录按钮对应的槽，验证信号、主窗口显示与页面切换。
-#include "../loginview.h"
-#include "../masteview.h"
+#include "masteview.h"
+#include "loginview.h"
+#include "welcomeview.h"
+#include "patientview.h"
+#include "patienteditview.h"
+#include "idatabase.h"
+#include "dbmanager.h"
 
 #include <QApplication>
 #include <QDebug>
 #include <QFile>
-#include <QLineEdit>
 #include <QTextStream>
-#include <QMetaObject>
+#include <QStringConverter>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QTimer>
 
+// 无界面联动测试：验证视频栈式页面切换链路
+// 登录页 -> 欢迎页 -> 患者列表 -> 编辑页 -> 逐级返回出栈
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    QStringList results;
+    bool ok = true;
+    auto check = [&](const QString &name, bool pass) {
+        results << QStringLiteral("%1: %2").arg(pass ? QStringLiteral("PASS") : QStringLiteral("FAIL"), name);
+        if (!pass) ok = false;
+        qInfo().noquote() << results.last();
+    };
 
-    LoginView login;
-    MasteView mainWindow;
-    bool loginOk = false;
+    QString dbErr;
+    check(QStringLiteral("数据库可打开"), DbManager::instance().open(&dbErr));
 
-    QObject::connect(&login, &LoginView::loginSuccess,
-                     &mainWindow, [&](const QString &userId, const QString &fullName) {
-                         loginOk = true;
-                         mainWindow.setCurrentUser(userId, fullName);
-                         login.hide();
-                         mainWindow.show();
-                         qInfo().noquote() << QStringLiteral("LOGIN_SIGNAL userId=%1 name=%2").arg(userId, fullName);
-                     });
+    MasteView w;
+    auto *stack = w.findChild<QStackedWidget *>();
+    check(QStringLiteral("初始栈只有登录页(count=1)"), stack && stack->count() == 1);
+    check(QStringLiteral("初始页标题=欢迎登录"),
+          stack && stack->currentWidget() && stack->currentWidget()->windowTitle() == QStringLiteral("欢迎登录"));
 
-    QLineEdit *userEdit = login.findChild<QLineEdit *>(QStringLiteral("lineEdit"));
-    QLineEdit *passEdit = login.findChild<QLineEdit *>(QStringLiteral("lineEdit_2"));
-    userEdit->setText(QStringLiteral("admin"));
-    passEdit->setText(QStringLiteral("123456"));
+    // 触发登录成功信号（跳过密码校验细节，直接走 MasteView 的链路）
+    LoginView *login = qobject_cast<LoginView *>(stack->widget(0));
+    check(QStringLiteral("栈底是 LoginView"), login != nullptr);
+    if (login) {
+        emit login->loginSuccess(QStringLiteral("1"), QStringLiteral("Test"));
+        check(QStringLiteral("登录后栈=2"), stack->count() == 2);
+        check(QStringLiteral("当前页=欢迎"),
+              stack->currentWidget()->windowTitle() == QStringLiteral("欢迎"));
 
-    QMetaObject::invokeMethod(&login, "onLogin");
+        WelcomeView *welcome = qobject_cast<WelcomeView *>(stack->widget(1));
+        check(QStringLiteral("欢迎页是 WelcomeView"), welcome != nullptr);
+        if (welcome) {
+            emit welcome->goPatientView();
+            check(QStringLiteral("患者管理压栈后 count=3"), stack->count() == 3);
+            check(QStringLiteral("当前页=患者管理"),
+                  stack->currentWidget()->windowTitle() == QStringLiteral("患者管理"));
 
-    QTimer::singleShot(1200, [&]() {
-        QStackedWidget *stack = mainWindow.findChild<QStackedWidget *>();
-        const QString result = QStringLiteral("%1\nstackedWidget page=%2 count=%3\n")
-                                   .arg(loginOk ? QStringLiteral("PASS: 登录信号触发并显示主窗口")
-                                                : QStringLiteral("FAIL: 登录信号未触发"))
-                                   .arg(stack ? stack->currentIndex() : -1)
-                                   .arg(stack ? stack->count() : -1);
-        QFile report(QStringLiteral("uitest_report.txt"));
-        if (report.open(QIODevice::WriteOnly | QIODevice::Text)) {
-            QTextStream out(&report);
-            out << result;
+            PatientView *pv = qobject_cast<PatientView *>(stack->widget(2));
+            check(QStringLiteral("患者页是 PatientView"), pv != nullptr);
+            if (pv) {
+                emit pv->goPatientEditView(0);
+                check(QStringLiteral("编辑页压栈后 count=4"), stack->count() == 4);
+                check(QStringLiteral("当前页=编辑患者信息"),
+                      stack->currentWidget()->windowTitle() == QStringLiteral("编辑患者信息"));
+
+                PatientEditView *ev = qobject_cast<PatientEditView *>(stack->widget(3));
+                if (ev) emit ev->goPreviousView(); // 出栈
+                check(QStringLiteral("返回后 count=3"), stack->count() == 3);
+                check(QStringLiteral("返回后当前页=患者管理"),
+                      stack->currentWidget()->windowTitle() == QStringLiteral("患者管理"));
+            }
         }
-        qInfo().noquote() << result;
-        app.quit();
-    });
+    }
 
-    return app.exec();
+    QFile f(QStringLiteral("uitest_report.txt"));
+    if (f.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QTextStream out(&f);
+        out.setEncoding(QStringConverter::Utf8);
+        for (const auto &line : results) out << line << Qt::endl;
+    }
+    qInfo().noquote() << (ok ? QStringLiteral("ALL PASS") : QStringLiteral("HAS FAIL"));
+    return ok ? 0 : 1;
 }

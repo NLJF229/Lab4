@@ -2,21 +2,12 @@ QT += widgets sql
 QT += testlib
 CONFIG += console c++17
 CONFIG -= app_bundle
+INCLUDEPATH += ..
 
-SOURCES += \
-    uitest.cpp \
-    ../loginview.cpp \
-    ../masteview.cpp \
-    ../dbmanager.cpp
+SOURCES +=     uitest.cpp     ../dbmanager.cpp     ../idatabase.cpp     ../loginview.cpp     ../masteview.cpp     ../welcomeview.cpp     ../departmentview.cpp     ../doctorview.cpp     ../patientview.cpp     ../patienteditview.cpp
 
-HEADERS += \
-    ../loginview.h \
-    ../masteview.h \
-    ../dbmanager.h \
-    ../appconfig.h
+HEADERS +=     ../appconfig.h     ../dbmanager.h     ../idatabase.h     ../loginview.h     ../masteview.h     ../welcomeview.h     ../departmentview.h     ../doctorview.h     ../patientview.h     ../patienteditview.h
 
-FORMS += \
-    ../loginview.ui \
-    ../masteview.ui
+FORMS +=     ../loginview.ui     ../masteview.ui
 
 TARGET = uitest
