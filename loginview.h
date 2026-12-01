@@ -17,11 +17,10 @@ public:
 
 signals:
     void loginSuccess(const QString &userId, const QString &fullName);
-    void quitRequested();
 
 private slots:
     void onLogin();
-    void onQuit();
+    void onSignUp();
 
 private:
     Ui::LoginView *ui;

@@ -1,7 +1,9 @@
 #include "loginview.h"
 #include "ui_loginview.h"
 
+#include "appconfig.h"
 #include "dbmanager.h"
+#include "idatabase.h"
 
 #include <QMessageBox>
 #include <QSqlError>
@@ -13,16 +15,21 @@ LoginView::LoginView(QWidget *parent)
 {
     ui->setupUi(this);
 
-    setWindowTitle(QStringLiteral("诊疗系统 - 登录"));
+    // 视频 part3c：MasteView 按 windowTitle 控制按钮显隐，登录页标题用“欢迎登录”
+    setWindowTitle(QStringLiteral("欢迎登录"));
     ui->lineEdit->setPlaceholderText(QStringLiteral("请输入用户名"));
     ui->lineEdit_2->setPlaceholderText(QStringLiteral("请输入密码"));
     ui->lineEdit_2->setEchoMode(QLineEdit::Password);
-    ui->pushButton->setText(QStringLiteral("退出"));
+    ui->pushButton->setText(QStringLiteral("注册"));
     ui->pushButton_2->setDefault(true);
+
+    // 视频要求：登录页显示开发者学号与姓名
+    ui->labelDeveloper->setText(QStringLiteral("开发者：%1  %2")
+                                    .arg(AppConfig::kStudentId, AppConfig::kStudentName));
 
     connect(ui->pushButton_2, &QPushButton::clicked, this, &LoginView::onLogin);
     connect(ui->lineEdit_2, &QLineEdit::returnPressed, this, &LoginView::onLogin);
-    connect(ui->pushButton, &QPushButton::clicked, this, &LoginView::onQuit);
+    connect(ui->pushButton, &QPushButton::clicked, this, &LoginView::onSignUp);
 }
 
 LoginView::~LoginView()
@@ -60,6 +67,8 @@ void LoginView::onLogin()
     if (query.next()) {
         const QString userId = query.value(0).toString();
         const QString fullName = query.value(1).toString();
+        IDatabase::getInstance().setCurrentUser(userId);
+        IDatabase::getInstance().logAction(QStringLiteral("用户登录系统"));
         ui->lineEdit_2->clear();
         emit loginSuccess(userId, fullName);
         return;
@@ -71,7 +80,8 @@ void LoginView::onLogin()
     ui->lineEdit_2->setFocus();
 }
 
-void LoginView::onQuit()
+void LoginView::onSignUp()
 {
-    emit quitRequested();
+    QMessageBox::information(this, QStringLiteral("注册"),
+                             QStringLiteral("注册功能暂未开放。"));
 }
