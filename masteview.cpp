@@ -138,8 +138,10 @@ void MasteView::onStackedWidgetCurrentChanged(int index)
     const bool canBack = ui->stackedWidget->count() > 1;
     ui->btBack->setEnabled(canBack);
 
-    // 2) 按标题分支：欢迎页只留“注销”、其它页只留“返回”、登录页两者都不显示
-    //    （补上视频 part3c 的遗留 bug：注销后回到登录页时“返回”不应再冒出来）
+    // 2) 按标题分支控制显隐
+    //    - 登录页：两个按钮都不显示（视频 part3c）
+    //    - 欢迎页：返回不工作，只留注销
+    //    - 其它页（含患者管理/编辑）：返回与注销图标都显示，右上角随时可退出
     const bool isLogin = (title == QStringLiteral("欢迎登录"));
     const bool isWelcome = (title == QStringLiteral("欢迎"));
     if (isLogin) {
@@ -150,7 +152,7 @@ void MasteView::onStackedWidgetCurrentChanged(int index)
         ui->btLogout->show();
     } else {
         ui->btBack->show();
-        ui->btLogout->hide();
+        ui->btLogout->show();
     }
 }
 

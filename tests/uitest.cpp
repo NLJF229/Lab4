@@ -66,9 +66,9 @@ int main(int argc, char *argv[])
             check(QStringLiteral("患者管理压栈后 count=3"), stack->count() == 3);
             check(QStringLiteral("当前页=患者管理"),
                   stack->currentWidget()->windowTitle() == QStringLiteral("患者管理"));
-            // 视频 part3c：非欢迎页显示返回、隐藏注销
+            // 患者页：返回与注销图标都显示（右上角随时可退出）
             check(QStringLiteral("患者页显示返回按钮"), btBack && btBack->isVisible());
-            check(QStringLiteral("患者页隐藏注销按钮"), btLogout && !btLogout->isVisible());
+            check(QStringLiteral("患者页显示注销图标"), btLogout && btLogout->isVisible());
 
             PatientView *pv = qobject_cast<PatientView *>(stack->widget(2));
             check(QStringLiteral("患者页是 PatientView"), pv != nullptr);

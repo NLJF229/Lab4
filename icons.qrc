@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/icons">
+        <file alias="back">icons/back.png</file>
+        <file alias="logout">icons/logout.png</file>
+    </qresource>
+</RCC>

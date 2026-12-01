@@ -10,4 +10,6 @@ HEADERS +=     ../appconfig.h     ../dbmanager.h     ../idatabase.h     ../login
 
 FORMS +=     ../loginview.ui     ../masteview.ui
 
+RESOURCES +=     ../icons.qrc
+
 TARGET = uitest
