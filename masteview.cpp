@@ -126,24 +126,38 @@ void MasteView::goPreviousView()
 
 void MasteView::onStackedWidgetCurrentChanged(int index)
 {
+    // 视频 part3c：统一在此按“页面数量 + 当前页标题”控制“返回 / 注销”显隐
     Q_UNUSED(index);
-    // 视频 part3c：按当前页标题控制“返回 / 注销”按钮显隐
     QWidget *cur = ui->stackedWidget->currentWidget();
     if (!cur)
         return;
     const QString title = cur->windowTitle();
     ui->labelTitle->setText(title);
 
+    // 1) 页面数量决定“返回”是否可用：只有 1 页（登录页）时禁用
     const bool canBack = ui->stackedWidget->count() > 1;
     ui->btBack->setEnabled(canBack);
-    ui->btBack->setVisible(canBack && title != QStringLiteral("欢迎"));
 
-    // 只有欢迎页才显示“注销”
+    // 2) 按标题分支：欢迎页只留“注销”、其它页只留“返回”、登录页两者都不显示
+    //    （补上视频 part3c 的遗留 bug：注销后回到登录页时“返回”不应再冒出来）
+    const bool isLogin = (title == QStringLiteral("欢迎登录"));
     const bool isWelcome = (title == QStringLiteral("欢迎"));
-    ui->btLogout->setVisible(isWelcome);
+    if (isLogin) {
+        ui->btBack->hide();
+        ui->btLogout->hide();
+    } else if (isWelcome) {
+        ui->btBack->hide();
+        ui->btLogout->show();
+    } else {
+        ui->btBack->show();
+        ui->btLogout->hide();
+    }
+}
 
-    if (canBack)
-        ui->btBack->setText(QStringLiteral("返回"));
+void MasteView::on_btBack_clicked()
+{
+    // 视频 part3a 第10节：返回按钮“转到槽”，直接调用 goPreviousView()
+    goPreviousView();
 }
 
 void MasteView::on_btLogout_clicked()

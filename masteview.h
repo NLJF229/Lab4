@@ -32,6 +32,7 @@ private slots:
     void goPatientEditView(int rowNumber);
     void goPreviousView();
     void onStackedWidgetCurrentChanged(int index);
+    void on_btBack_clicked();
     void on_btLogout_clicked();
 
 private:
