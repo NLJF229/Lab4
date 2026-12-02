@@ -4,13 +4,45 @@
 #include <QDate>
 #include <QDateTime>
 #include <QItemSelectionModel>
+#include <QModelIndex>
 #include <QRandomGenerator>
+#include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QSqlRecord>
 #include <QSqlTableModel>
 #include <QUuid>
+#include <QVariant>
 
 namespace {
+// 患者表格模型：只改“性别”列的显示文本，EditRole 仍返回数据库里的数字编码，
+// 这样 PatientEditView 的 QDataWidgetMapper(currentIndex) 映射不会被破坏。
+class PatientTableModel : public QSqlTableModel
+{
+public:
+    explicit PatientTableModel(QObject *parent, const QSqlDatabase &db)
+        : QSqlTableModel(parent, db)
+    {
+    }
+
+    QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override
+    {
+        if (role == Qt::DisplayRole && index.isValid() && index.column() == 3) {
+            const int sex = QSqlTableModel::data(index, Qt::EditRole).toInt();
+            switch (sex) {
+            case 1:
+                return QStringLiteral("男");
+            case 2:
+                return QStringLiteral("女");
+            case 0:
+                return QStringLiteral("未填写");
+            default:
+                return QStringLiteral("未知");
+            }
+        }
+        return QSqlTableModel::data(index, role);
+    }
+};
+
 // 患者编号：当前年份 + 4 位随机数字，例如 20260317。
 // 用查询做唯一性检查，避免随机碰撞导致主键冲突。
 QString generateUniquePatientId()
@@ -56,9 +88,22 @@ bool IDatabase::initPatientModel()
     }
 
     // 视频：把模型和选择模型放在单例里，供多个页面共享
-    patientTableModel = new QSqlTableModel(this, DbManager::instance().database());
+    patientTableModel = new PatientTableModel(this, DbManager::instance().database());
     patientTableModel->setTable(QStringLiteral("Patient"));
     patientTableModel->setEditStrategy(QSqlTableModel::OnManualSubmit);
+
+    // 表头全部改为中文（列顺序按 Patient 表实际字段）
+    patientTableModel->setHeaderData(0, Qt::Horizontal, QStringLiteral("患者编号"));
+    patientTableModel->setHeaderData(1, Qt::Horizontal, QStringLiteral("身份证号"));
+    patientTableModel->setHeaderData(2, Qt::Horizontal, QStringLiteral("姓名"));
+    patientTableModel->setHeaderData(3, Qt::Horizontal, QStringLiteral("性别"));
+    patientTableModel->setHeaderData(4, Qt::Horizontal, QStringLiteral("出生日期"));
+    patientTableModel->setHeaderData(5, Qt::Horizontal, QStringLiteral("身高(cm)"));
+    patientTableModel->setHeaderData(6, Qt::Horizontal, QStringLiteral("体重(kg)"));
+    patientTableModel->setHeaderData(7, Qt::Horizontal, QStringLiteral("手机号"));
+    patientTableModel->setHeaderData(8, Qt::Horizontal, QStringLiteral("年龄"));
+    patientTableModel->setHeaderData(9, Qt::Horizontal, QStringLiteral("创建时间"));
+
     // 视频 part6a：按 NAME 列（第 2 列）升序排序
     patientTableModel->setSort(2, Qt::AscendingOrder);
     if (!patientTableModel->select()) {
