@@ -33,7 +33,7 @@ public:
     // 删除当前选中行（removeRow + submitAll + select）
     bool deleteCurrentPatient(const QModelIndex &index);
 
-    // 新增：在模型末尾追加一行，并自动生成 UUID 与创建时间，返回新行号
+    // 新增：在模型末尾追加一行，并生成“当前年份 + 4 位随机数字”编号与创建时间，返回新行号
     int addNewPatient();
 
     // 提交 / 撤销模型改动

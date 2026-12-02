@@ -16,12 +16,12 @@
 #include <QMessageBox>
 #include <QModelIndex>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QSqlRelation>
 #include <QSqlRelationalTableModel>
 #include <QTableView>
-#include <QUuid>
 #include <QVBoxLayout>
 
 DoctorView::DoctorView(QWidget *parent)
@@ -201,6 +201,26 @@ QString DoctorView::departmentIdOfDoctor(const QString &doctorId)
     return query.value(0).toString();
 }
 
+QString DoctorView::generateUniqueDoctorId()
+{
+    QSqlQuery query(DbManager::instance().database());
+
+    for (int attempt = 0; attempt < 1000; ++attempt) {
+        const int suffix = QRandomGenerator::global()->bounded(1000);
+        const QString candidate = QStringLiteral("D%1")
+                                      .arg(suffix, 3, 10, QLatin1Char('0'));
+
+        query.prepare(QStringLiteral("SELECT COUNT(*) FROM Doctor WHERE ID = ?"));
+        query.addBindValue(candidate);
+        if (!query.exec())
+            return QString();
+        query.next();
+        if (query.value(0).toInt() == 0)
+            return candidate;
+    }
+    return QString();
+}
+
 bool DoctorView::showDoctorDialog(const QString &title,
                                   const QString &employeeNo,
                                   const QString &name,
@@ -260,7 +280,14 @@ void DoctorView::onAdd()
                           &employeeNo, &name, &departmentId))
         return;
 
-    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const QString id = generateUniqueDoctorId();
+    if (id.isEmpty()) {
+        QMessageBox::critical(
+            this, QStringLiteral("新增失败"),
+            QStringLiteral("无法生成唯一的医生编号，D000-D999 可能已经用完。"));
+        return;
+    }
+
     QSqlQuery query(DbManager::instance().database());
     query.prepare(QStringLiteral(
         "INSERT INTO Doctor (ID, EMPLOYEENO, NAME, DEPARTMENT_ID) VALUES (?, ?, ?, ?)"));

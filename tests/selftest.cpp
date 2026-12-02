@@ -2,14 +2,15 @@
 #include "../dbmanager.h"
 
 #include <QCoreApplication>
+#include <QDate>
 #include <QDebug>
 #include <QDateTime>
 #include <QFile>
+#include <QRandomGenerator>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QStringList>
 #include <QTextStream>
-#include <QUuid>
 
 namespace {
 QStringList results;
@@ -57,8 +58,11 @@ int main(int argc, char *argv[])
     wrong.exec();
     check(QStringLiteral("错误凭据被拒绝"), !wrong.next());
 
-    // 新增：UUID + 创建时间 + 必填字段
-    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    // 新增：当前年份 + 4 位随机数字编号 + 创建时间 + 必填字段
+    const QString id = QStringLiteral("%1%2")
+                           .arg(QDate::currentDate().year())
+                           .arg(QRandomGenerator::global()->bounded(10000),
+                                4, 10, QLatin1Char('0'));
     const QString created = QDateTime::currentDateTime().toString(Qt::ISODate);
     QSqlQuery insert(db);
     insert.prepare(QStringLiteral("INSERT INTO Patient (ID, ID_CARD, NAME, SEX, DOB, HEIGHT, WEIGHT, "

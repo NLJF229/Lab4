@@ -1,12 +1,40 @@
 #include "idatabase.h"
 #include "dbmanager.h"
 
+#include <QDate>
 #include <QDateTime>
 #include <QItemSelectionModel>
+#include <QRandomGenerator>
 #include <QSqlQuery>
 #include <QSqlRecord>
 #include <QSqlTableModel>
 #include <QUuid>
+
+namespace {
+// 患者编号：当前年份 + 4 位随机数字，例如 20260317。
+// 用查询做唯一性检查，避免随机碰撞导致主键冲突。
+QString generateUniquePatientId()
+{
+    const int year = QDate::currentDate().year();
+    QSqlQuery query(DbManager::instance().database());
+
+    for (int attempt = 0; attempt < 1000; ++attempt) {
+        const int suffix = QRandomGenerator::global()->bounded(10000);
+        const QString candidate = QStringLiteral("%1%2")
+                                      .arg(year)
+                                      .arg(suffix, 4, 10, QLatin1Char('0'));
+
+        query.prepare(QStringLiteral("SELECT COUNT(*) FROM Patient WHERE ID = ?"));
+        query.addBindValue(candidate);
+        if (!query.exec())
+            return QString();
+        query.next();
+        if (query.value(0).toInt() == 0)
+            return candidate;
+    }
+    return QString();
+}
+} // namespace
 
 IDatabase::IDatabase() = default;
 
@@ -79,9 +107,13 @@ int IDatabase::addNewPatient()
     if (!patientTableModel->insertRow(row))
         return -1;
 
-    // 视频 part6d：新增时自动生成 UUID 与创建时间，用 setValue 写字段（字段名须与列名一致）
+    // 新增时生成“当前年份 + 4 位随机数字”的患者编号与创建时间
+    const QString newId = generateUniquePatientId();
+    if (newId.isEmpty())
+        return -1;
+
     QSqlRecord rec = patientTableModel->record(row);
-    rec.setValue(QStringLiteral("ID"), QUuid::createUuid().toString(QUuid::WithoutBraces));
+    rec.setValue(QStringLiteral("ID"), newId);
     rec.setValue(QStringLiteral("CREATEDTIMESTAMP"), QDateTime::currentDateTime().toString(Qt::ISODate));
     patientTableModel->setRecord(row, rec);
 
